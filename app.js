@@ -44,7 +44,7 @@ function calculate(){
 function show(idx,carry){
  active=idx;current=models[idx];demo=carry?.demo??false;const m=current
  picker.forEach((e,i)=>i===idx?e.setAttribute('aria-current','page'):e.removeAttribute('aria-current'))
- document.title=m.name+' · '+specialty
+ document.title=m.name+' · Cardia Folio'
  $('title').textContent=m.name;$('purpose').textContent=m.purpose;$('hint').textContent=m.limit
  $('fields').innerHTML=m.fields.map(field).join('')
  $('equation').textContent=m.formula
@@ -54,7 +54,7 @@ function show(idx,carry){
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('work').animate([{opacity:.98,transform:'translateY(9px)'},{opacity:1,transform:'translateY(0)'}],{duration:240})
 }
 function route(){
- const id=Math.max(0,models.findIndex(m=>'#'+m.slug===location.hash))
+ const id=Number(document.body.dataset.page)
  const carry=transfer?.id===id&&transfer?.selected?transfer:null;show(id,carry)
 }
 $('pair').onclick=()=>{if(transfer){transfer.selected=true;location.hash=models[transfer.id].slug}}
@@ -85,7 +85,7 @@ function explain([a,b,c,d,e,f,g,h],r){
  }
  const marks=n=>'<div class="marks">'+Array.from({length:n},(_,i)=>'<span class="'+(i<r?'on':'')+'">'+(i+1)+'</span>').join('')+'</div>'
  let body=''
- switch(current.name){
+ switch(current.name){case 'Fridericia QTc':body=facts(['RR interval',fmt(b/1000)+' s'],['Correction divisor',fmt(Math.cbrt(b/1000))]);break;case 'Cardiac output':body=facts(['Volume per minute',fmt(a*b)+' mL'],['Cycle length',fmt(60/b)+' s']);break;
  case 'CHA₂DS₂-VA':body=marks(8)+facts(['Age points',c],['Stroke / TIA / embolism',2*e],['Other points',a+b+d+f]);break
  case 'Duke treadmill score':body=facts(['Exercise time',fmt(a)],['ST deduction','−'+fmt(5*b)],['Angina deduction','−'+4*c]);break
  case 'Aortic valve area':body=facts(['LVOT cross-section',fmt(.785*a*a)+' cm²'],['VTI ratio',fmt(b/c)]);break

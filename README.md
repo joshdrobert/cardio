@@ -1,3 +1,12 @@
+# Cardia Folio
+
+- [CHA₂DS₂-VA](cha2ds2-va/index.html)
+- [Duke treadmill score](duke-treadmill-score/index.html)
+- [Aortic valve area](aortic-valve-area/index.html)
+- [Left ventricular ejection fraction](left-ventricular-ejection-fraction/index.html)
+- [Fridericia QTc](fridericia-qtc/index.html)
+- [Cardiac output](cardiac-output/index.html)
+
 # Cardiology
 
 [Open the calculator site](https://joshdrobert.github.io/cardio/). All calculations use the inputs on this page. No account, remote model or server-side computation is required.
