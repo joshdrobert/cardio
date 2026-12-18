@@ -5,17 +5,17 @@ let current, last, demo=false, transfer,active,version=0
 const rounds=(n,d=3)=>n===0?'0':Math.abs(n)<.001?Number(n.toPrecision(3)).toString():Number(n.toFixed(d)).toString()
 const choices=(name,i)=>name==='CHA₂DS₂-VA'&&i===2?['Under 65','65–74','75 or older']:name==='Duke treadmill score'&&i===2?['None','Nonlimiting','Exercise-limiting']:null
 function field([label,min,max,example],i){
- const k='v'+i,opt=choices(current.name,i)
+ const k='v'+i,opt=current.options?.[i]??choices(current.name,i)
  const unit=label.match(/ \(([^()]+)\)$/)?.[1]||''
- const title=opt?(current.name==='CHA₂DS₂-VA'?'Age (years)':'Angina during exercise'):label.replace(/ \([^()]+\)$/,'')
+ const title=current.options?.[i]?label.split(' (')[0]:opt?(current.name==='CHA₂DS₂-VA'?'Age (years)':'Angina during exercise'):label.replace(/ \([^()]+\)$/,'')
  if(unit==='yes/no')return '<div class="field" role="group" aria-labelledby="label'+i+'"><span id="label'+i+'">'+title+'</span><div class="switch">'+['No','Yes'].map((x,j)=>'<label><input type="radio" name="'+k+'" value="'+j+'">'+x+'</label>').join('')+'</div></div>'
- if(opt)return '<label class="field">'+title+'<span class="control"><select id="'+k+'"><option value="">Choose</option>'+opt.map((x,j)=>'<option value="'+j+'">'+x+'</option>').join('')+'</select></span></label>'
+ if(opt)return '<label class="field">'+title+'<span class="control"><select id="'+k+'"><option value="">Choose</option>'+opt.map((x,j)=>'<option value="'+(j+min)+'">'+x+'</option>').join('')+'</select></span></label>'
  const integer=unit==='integer'
  return '<label class="field">'+title+'<span class="control"><input id="'+k+'" type="text" autocomplete="off" inputmode="'+(integer?'numeric':min<0?'text':'decimal')+'" placeholder="'+(integer||unit==='fraction'?min+'–'+max:'Enter value')+'" maxlength="18"><span class="unit">'+(integer?'':unit)+'</span></span></label>'
 }
 function raw(i){return $('v'+i)?.value??document.querySelector('[name=v'+i+']:checked')?.value??''}
 function set(i,v){if($('v'+i))$('v'+i).value=v;else document.querySelectorAll('[name=v'+i+']').forEach(e=>e.checked=String(v)===e.value)}
-function cross(name,[a,b,c]){
+function cross(name,[a,b,c,d,e,f]){if(name==='Pulmonary artery pulsatility index'&&(a<=b))return 'Systolic PA pressure must exceed diastolic PA pressure.';if(name==='Pulmonary vascular resistance'&&(b>a))return 'Verify pressures. Wedge pressure exceeds mean PA pressure.';if(name==='Systemic vascular resistance'&&(b>a))return 'Verify pressures. Right atrial pressure exceeds MAP.';if(name==='Fractional shortening'&&(b>a))return 'Systolic diameter cannot exceed diastolic diameter.';
  if(name==='Left ventricular ejection fraction'&&b>a)return 'End-systolic volume cannot exceed end-diastolic volume.'
  return ''
 }
@@ -85,7 +85,7 @@ function explain([a,b,c,d,e,f,g,h],r){
  }
  const marks=n=>'<div class="marks">'+Array.from({length:n},(_,i)=>'<span class="'+(i<r?'on':'')+'">'+(i+1)+'</span>').join('')+'</div>'
  let body=''
- switch(current.name){case 'Fridericia QTc':body=facts(['RR interval',fmt(b/1000)+' s'],['Correction divisor',fmt(Math.cbrt(b/1000))]);break;case 'Cardiac output':body=facts(['Volume per minute',fmt(a*b)+' mL'],['Cycle length',fmt(60/b)+' s']);break;
+ switch(current.name){case 'Cardiac index':body=facts(['Absolute flow',fmt(a)+' L/min'],['Indexed to',fmt(b)+' m²']);break;case 'Cardiac power output':body=facts(['Pressure × flow',fmt(a*b)],['Conversion divisor',451]);break;case 'Pulmonary artery pulsatility index':body=facts(['PA pulse pressure',fmt(a-b)+' mmHg'],['RAP',fmt(c)+' mmHg']);break;case 'Pulmonary vascular resistance':body=facts(['Transpulmonary gradient',fmt(a-b)+' mmHg'],['Resistance',fmt(r*80)+' dyn·s/cm⁵']);break;case 'Systemic vascular resistance':body=facts(['Pressure gradient',fmt(a-b)+' mmHg'],['Unscaled resistance',fmt(r/80)+' Wood units']);break;case 'RV systolic pressure':body=facts(['RV to RA gradient',fmt(4*a*a)+' mmHg'],['Added RAP',fmt(b)+' mmHg']);break;case 'LV mass':body=facts(['Outer diameter',fmt(a+b+c)+' cm'],['Cube difference',fmt((a+b+c)**3-a**3)+' cm³']);break;case 'Relative wall thickness':body=facts(['Twice posterior wall',fmt(2*b)+' cm'],['Cavity diameter',fmt(a)+' cm']);break;case 'Fractional shortening':body=facts(['Diameter change',fmt(a-b)+' cm'],['Residual diameter',fmt(100*b/a)+'%']);break;case 'Doppler stroke volume':body=facts(['LVOT area',fmt(Math.PI*a*a/4)+' cm²'],['Distance',fmt(b)+' cm']);break;case 'Fridericia QTc':body=facts(['RR interval',fmt(b/1000)+' s'],['Correction divisor',fmt(Math.cbrt(b/1000))]);break;case 'Cardiac output':body=facts(['Volume per minute',fmt(a*b)+' mL'],['Cycle length',fmt(60/b)+' s']);break;
  case 'CHA₂DS₂-VA':body=marks(8)+facts(['Age points',c],['Stroke / TIA / embolism',2*e],['Other points',a+b+d+f]);break
  case 'Duke treadmill score':body=facts(['Exercise time',fmt(a)],['ST deduction','−'+fmt(5*b)],['Angina deduction','−'+4*c]);break
  case 'Aortic valve area':body=facts(['LVOT cross-section',fmt(.785*a*a)+' cm²'],['VTI ratio',fmt(b/c)]);break
