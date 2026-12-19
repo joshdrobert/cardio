@@ -20,7 +20,7 @@ function cross(name,[a,b,c,d,e,f]){if(name==='Pulmonary artery pulsatility index
  return ''
 }
 function calculate(){
- version++;$('fields').inert=demo;if($('quick'))$('quick').inert=demo;$('breakdown').replaceChildren();$('mode').hidden=!demo;$('clear').textContent=demo?'Start blank':'Clear';last=null;transfer=null;$('copy').disabled=true;$('copy').textContent='Copy result';$('pair').hidden=true;$('value').textContent='';$('summary').textContent=''
+ version++;$('manualCopy')?.remove();$('insight')?.remove();$('fields').inert=demo;if($('quick'))$('quick').inert=demo;$('breakdown').replaceChildren();$('mode').hidden=!demo;$('clear').textContent=demo?'Start blank':'Clear';last=null;transfer=null;$('copy').disabled=true;$('copy').textContent='Copy result';$('pair').hidden=true;$('value').textContent='';$('summary').textContent=''
  const nums=[];let error='',missing=0
  current.fields.forEach(([label,min,max],i)=>{
   const rawValue=raw(i).trim().replace('−','-'),x=Number(rawValue)
@@ -37,7 +37,7 @@ function calculate(){
  if(!Number.isFinite(result)){$('summary').textContent='Check the values and units.';return}
  explain(nums,result);last=rounds(result)+' '+current.unit
  $('value').textContent=rounds(result);$('summary').textContent=' '+current.unit
- $('copy').disabled=false
+ $('copy').disabled=false;measurementCheck(nums,result)
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('value').animate([{opacity:.6,transform:'translateY(4px)'},{opacity:1,transform:'translateY(0)'}],{duration:180})
  const pair=(id,values,text)=>{transfer={id,values,demo};$('pair').hidden=false;$('pair').textContent=text+' →'}
 }
@@ -64,7 +64,7 @@ $('fields').oninput=()=>{calculate()}
 $('copy').onclick=async()=>{
  if(last===null)return
  const v=version,text=(demo?'Example · ':'')+current.name+' — '+last+'\n'+current.fields.map(([l],i)=>l+' '+(l.includes('yes/no')?(raw(i)==='1'?'Yes':'No'):$('v'+i)?.selectedOptions?.[0]?.textContent??raw(i))).join(' · ')+'\n'+current.url
- try{await navigator.clipboard.writeText(text);if(v===version)$('copy').textContent='Copied'}catch{if(v===version){const range=document.createRange();range.selectNodeContents($('readout'));getSelection().removeAllRanges();getSelection().addRange(range);$('copy').textContent='Select and copy'}}
+ try{await navigator.clipboard.writeText(text);if(v===version)$('copy').textContent='Copied'}catch{if(v===version){$('manualCopy')?.remove();const note=document.createElement('textarea');note.id='manualCopy';note.readOnly=true;note.setAttribute('aria-label','Result with measurements and source');note.value=text;$('fields').before(note);note.focus();note.select();$('copy').textContent='Select and copy'}}
 }
 addEventListener('hashchange',()=>{route();$('title').focus({preventScroll:true});if(innerWidth<761)$('work').scrollIntoView({block:'start'})})
 addEventListener('pageshow',e=>{if(e.persisted)show(active)})
@@ -107,3 +107,15 @@ function reflectInputs(){
  }
 }
 new MutationObserver(reflectInputs).observe($('summary'),{childList:true})
+
+
+function measurementCheck([a,b,c]){
+ if(!['aortic-valve-area','doppler-stroke-volume'].includes(current.slug))return
+ const rows=[-1,0,1].map(step=>{
+  const diameter=a+step/10
+  if(diameter<current.fields[0][1]||diameter>current.fields[0][2])return ''
+  const x=functions[active](diameter,b,c)
+  return '<div><span>'+['−1 mm','Entered','+1 mm'][step+1]+'</span><b>'+rounds(x)+' '+current.unit+'</b></div>'
+ }).join('')
+ $('breakdown').insertAdjacentHTML('afterend','<section class="insight" id="insight"><strong>LVOT caliper sensitivity</strong><p>Simulated shifts in diameter with Doppler values held fixed.</p>'+rows+'<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8115410/" target="_blank" rel="noopener">BSE measurement guidance ↗</a></section>')
+}
